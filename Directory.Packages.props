@@ -18,7 +18,7 @@
     <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
     <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
     <!-- API Tools -->
-    <PackageVersion Include="Scalar.AspNetCore" Version="2.14.2" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="2.14.14" />
     <!-- Directory / LDAP -->
     <PackageVersion Include="Novell.Directory.Ldap.NETStandard" Version="3.6.0" />
     <!-- Testing -->
