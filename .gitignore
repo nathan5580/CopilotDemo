@@ -1,0 +1,74 @@
+## .NET
+bin/
+**/bin/
+obj/
+**/obj/
+out/
+publish/
+**/BuildHost-net472/
+**/BuildHost-netcore/
+
+## VS / Rider user files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+*.DotSettings.user
+*.sln.iml
+
+## NuGet
+*.nupkg
+*.snupkg
+**/packages/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+## Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+bld/
+[Bb]uild[Ll]og.*
+
+## IDE
+.idea/
+.vs/
+.vscode/
+*.swp
+*.swo
+*~
+
+## OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+## Logs
+logs/
+*.log
+
+## Secrets — never commit
+appsettings.*.local.json
+*.pfx
+*.pem
+
+## Node
+node_modules/
+
+## Blazor WASM build output
+Applications/CopilotDemo.Web/wwwroot/_framework/
+## HotReload module copied by the .NET 10.0.102 workaround target (regenerated each Debug build)
+Applications/CopilotDemo.Web/wwwroot/_content/
+
+## Test results
+TestResults/
+coverage/
+*.trx
+*.coveragexml
+**/test-results/
+
+## Keep the committed Tailwind output so the app renders before npm install runs
+!Applications/CopilotDemo.Web/wwwroot/css/app.css

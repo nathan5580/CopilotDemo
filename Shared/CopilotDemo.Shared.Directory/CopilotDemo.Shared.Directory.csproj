@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Novell.Directory.Ldap.NETStandard" />
+  </ItemGroup>
+
+  <!-- Server-only library: the framework reference brings the Options / DI / Configuration
+       abstractions used by AddDirectory and LdapDirectoryService without version juggling. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CopilotDemo.Shared.Contracts\CopilotDemo.Shared.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

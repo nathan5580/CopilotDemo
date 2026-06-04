@@ -1,0 +1,216 @@
+@page "/users"
+@using CopilotDemo.Web.Components
+@using CopilotDemo.Web.Services
+@inject DirectoryApiClient Api
+@implements IDisposable
+
+<PageTitle>Directory · CopilotDemo</PageTitle>
+
+<div class="space-y-6">
+    <header class="space-y-1">
+        <h1 class="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">Directory</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Search and browse people across the organization.</p>
+    </header>
+
+    @* --- Controls --- *@
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div class="sm:max-w-sm sm:flex-1">
+            <SearchBar Id="user-search"
+                       Placeholder="Search by name, email, or username"
+                       Value="@_search"
+                       ValueChanged="OnSearchChanged" />
+        </div>
+
+        <div class="relative sm:w-56">
+            <select aria-label="Filter by department"
+                    value="@(_department ?? string.Empty)"
+                    @onchange="OnDepartmentChanged"
+                    class="w-full appearance-none rounded-xl border border-slate-300 bg-white py-2.5 pl-3.5 pr-9 text-sm text-slate-900 shadow-sm transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                <option value="">All departments</option>
+                @foreach (var dept in _departments)
+                {
+                    <option value="@dept">@dept</option>
+                }
+            </select>
+            <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400" aria-hidden="true">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+            </span>
+        </div>
+
+        <div class="text-sm text-slate-500 sm:ml-auto dark:text-slate-400" aria-live="polite">
+            @if (_result is not null && !_loading)
+            {
+                <span><span class="font-semibold text-slate-700 dark:text-slate-200">@_result.TotalCount</span> @(_result.TotalCount == 1 ? "person" : "people")</span>
+                @if (HasFilters)
+                {
+                    <button type="button" @onclick="ClearFilters" class="ml-3 font-medium text-brand-600 transition hover:text-brand-700 hover:underline dark:text-brand-400">Clear filters</button>
+                }
+            }
+        </div>
+    </div>
+
+    @* --- Content / loading / empty / error --- *@
+    @if (_loading)
+    {
+        <TableSkeleton Rows="@_pageSize" />
+    }
+    else if (_error)
+    {
+        <ErrorState Title="Could not load the directory"
+                    Message="The API did not respond. Check that it is running and try again."
+                    OnRetry="() => Search(resetPage: false)" />
+    }
+    else if (_result is null || _result.Items.Count == 0)
+    {
+        <EmptyState Title="No people match"
+                    Message="Try a different search term or clear the department filter.">
+            @if (HasFilters)
+            {
+                <button type="button" @onclick="ClearFilters"
+                        class="mt-1 inline-flex items-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+                    Clear filters
+                </button>
+            }
+        </EmptyState>
+    }
+    else
+    {
+        <UserTable Users="_result.Items"
+                   Sort="_sort"
+                   SortChanged="OnSortChanged"
+                   OnSelect="OpenDrawer" />
+
+        <Pagination Page="_result.Page"
+                    PageSize="_result.PageSize"
+                    TotalCount="_result.TotalCount"
+                    PageChanged="OnPageChanged" />
+    }
+</div>
+
+<UserDetailDrawer UserId="@_selectedId" Closed="CloseDrawer" />
+
+@code {
+    private const int _pageSize = 12;
+
+    private PagedResult<DirectoryUser>? _result;
+    private IReadOnlyList<string> _departments = [];
+    private UserSort _sort = new(UserSortColumn.Name, Ascending: true);
+
+    private string _search = string.Empty;
+    private string? _department;
+    private int _page = 1;
+    private string? _selectedId;
+
+    private bool _loading = true;
+    private bool _error;
+    private CancellationTokenSource? _cts;
+
+    private bool HasFilters => !string.IsNullOrEmpty(_search) || !string.IsNullOrEmpty(_department);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _departments = await Api.GetDepartments(CancellationToken.None);
+        }
+        catch
+        {
+            // A failed department load shouldn't block the page; the filter just stays empty.
+        }
+        await Search(resetPage: true);
+    }
+
+    private async Task OnSearchChanged(string value)
+    {
+        _search = value;
+        await Search(resetPage: true);
+    }
+
+    private async Task OnDepartmentChanged(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString();
+        _department = string.IsNullOrEmpty(value) ? null : value;
+        await Search(resetPage: true);
+    }
+
+    private async Task OnPageChanged(int page)
+    {
+        _page = page;
+        await Search(resetPage: false);
+    }
+
+    private void OnSortChanged(UserSort sort)
+    {
+        // Page-local sort; no refetch needed.
+        _sort = sort;
+    }
+
+    private async Task ClearFilters()
+    {
+        _search = string.Empty;
+        _department = null;
+        await Search(resetPage: true);
+    }
+
+    private async Task Search(bool resetPage)
+    {
+        if (resetPage)
+        {
+            _page = 1;
+        }
+
+        // Cancel any in-flight request so a slow earlier search can't overwrite a newer one.
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+        var ct = _cts.Token;
+
+        _loading = true;
+        _error = false;
+        StateHasChanged();
+
+        try
+        {
+            var query = new UserQuery
+            {
+                Search = _search,
+                Department = _department,
+                Page = _page,
+                PageSize = _pageSize
+            };
+            var result = await Api.SearchUsers(query, ct);
+            if (ct.IsCancellationRequested)
+            {
+                return;
+            }
+            _result = result;
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by a newer search; let the newer one own the UI state.
+            return;
+        }
+        catch
+        {
+            _error = true;
+        }
+        finally
+        {
+            if (!ct.IsCancellationRequested)
+            {
+                _loading = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private void OpenDrawer(DirectoryUser user) => _selectedId = user.Id;
+
+    private void CloseDrawer() => _selectedId = null;
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+    }
+}

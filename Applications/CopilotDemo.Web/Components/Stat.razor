@@ -1,0 +1,33 @@
+@* A single live statistic card with loading / error / value states. *@
+
+<div class="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <dt class="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">@Label</dt>
+    <dd class="mt-1 text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+        @if (Loading)
+        {
+            <span class="skeleton inline-block h-8 w-14 rounded"></span>
+        }
+        else if (Error || Value is null)
+        {
+            <span class="text-base font-medium text-slate-400">Unavailable</span>
+        }
+        else
+        {
+            @Value.Value
+        }
+    </dd>
+</div>
+
+@code {
+    /// <summary>The metric label.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    /// <summary>The metric value, once loaded.</summary>
+    [Parameter] public int? Value { get; set; }
+
+    /// <summary>True while loading.</summary>
+    [Parameter] public bool Loading { get; set; }
+
+    /// <summary>True if the fetch failed.</summary>
+    [Parameter] public bool Error { get; set; }
+}

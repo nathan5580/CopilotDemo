@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Enrichers.Environment" />
+    <PackageReference Include="Serilog.Enrichers.Thread" />
+    <PackageReference Include="Serilog.Formatting.Compact" />
+    <PackageReference Include="Serilog.Settings.Configuration" />
+    <PackageReference Include="Serilog.Sinks.Console" />
+    <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\CopilotDemo.Shared.Contracts\CopilotDemo.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\..\Shared\CopilotDemo.Shared.Directory\CopilotDemo.Shared.Directory.csproj" />
+    <ProjectReference Include="..\CopilotDemo.Web\CopilotDemo.Web.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+    </ProjectReference>
+  </ItemGroup>
+
+  <!-- WORKAROUND (.NET 10.0.102): the SDK doesn't always extract the HotReload Browser JS
+       module from NuGet package static web assets. Copy it into the co-hosted wwwroot so the
+       WASM client can boot under the API. -->
+  <Target Name="CopyHotReloadModule" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
+    <PropertyGroup>
+      <_HotReloadSrc>$(NuGetPackageRoot)microsoft.dotnet.hotreload.webassembly.browser\10.0.102\staticwebassets\Microsoft.DotNet.HotReload.WebAssembly.Browser.99zm1jdh75.lib.module.js</_HotReloadSrc>
+      <_HotReloadDest>$(OutputPath)\wwwroot\_content\Microsoft.DotNet.HotReload.WebAssembly.Browser\Microsoft.DotNet.HotReload.WebAssembly.Browser.99zm1jdh75.lib.module.js</_HotReloadDest>
+    </PropertyGroup>
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName($(_HotReloadDest)))" />
+    <Copy SourceFiles="$(_HotReloadSrc)" DestinationFiles="$(_HotReloadDest)" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

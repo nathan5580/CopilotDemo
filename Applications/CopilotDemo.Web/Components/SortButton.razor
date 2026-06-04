@@ -1,0 +1,40 @@
+@using CopilotDemo.Web.Services
+
+@* A sortable column header. Shows an up/down chevron when its column is the active sort. *@
+
+<button type="button"
+        @onclick="() => OnSort.InvokeAsync(Column)"
+        aria-label="@AriaLabel"
+        class="group inline-flex items-center gap-1.5 font-semibold uppercase tracking-wide text-slate-500 outline-none transition hover:text-slate-800 focus-visible:rounded focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-slate-400 dark:hover:text-slate-200">
+    @ChildContent
+    <span class="@(IsActive ? "text-brand-600 dark:text-brand-400" : "text-slate-300 opacity-0 transition group-hover:opacity-100 dark:text-slate-600")" aria-hidden="true">
+        @if (IsActive && !Active.Ascending)
+        {
+            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+        }
+        else
+        {
+            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6" /></svg>
+        }
+    </span>
+</button>
+
+@code {
+    /// <summary>The column this header sorts by.</summary>
+    [Parameter, EditorRequired] public UserSortColumn Column { get; set; }
+
+    /// <summary>The table's current sort state.</summary>
+    [Parameter, EditorRequired] public UserSort Active { get; set; }
+
+    /// <summary>Raised with this column when the header is clicked.</summary>
+    [Parameter] public EventCallback<UserSortColumn> OnSort { get; set; }
+
+    /// <summary>The header label.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool IsActive => Active.Column == Column;
+
+    private string AriaLabel => IsActive
+        ? $"Sorted {(Active.Ascending ? "ascending" : "descending")}. Click to reverse."
+        : "Click to sort by this column.";
+}

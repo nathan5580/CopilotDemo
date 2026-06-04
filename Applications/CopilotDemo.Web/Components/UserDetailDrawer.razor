@@ -1,0 +1,213 @@
+@using CopilotDemo.Web.Services
+@inject DirectoryApiClient Api
+@inject IJSRuntime Js
+@implements IAsyncDisposable
+
+@* Slide-in detail panel. Opens when UserId is set, loads the full user, traps focus, and closes on
+   Esc, backdrop click, or the close button. Has loading / error / content states. *@
+
+<div class="@OverlayClass" @onkeydown="OnKeyDown">
+    @* Backdrop *@
+    <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-300 @(IsOpen ? "opacity-100" : "opacity-0")"
+         @onclick="RequestClose" aria-hidden="true"></div>
+
+    @* Panel *@
+    <div @ref="_panel"
+         role="dialog"
+         aria-modal="true"
+         aria-label="User details"
+         tabindex="-1"
+         class="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-2xl outline-none transition-transform duration-300 ease-out dark:bg-slate-900 @(IsOpen ? "translate-x-0" : "translate-x-full")">
+
+        <header class="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-slate-800">
+            <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">User details</h2>
+            <button type="button"
+                    @onclick="RequestClose"
+                    aria-label="Close panel"
+                    class="grid size-9 place-content-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:hover:bg-slate-800 dark:hover:text-slate-200">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+                </svg>
+            </button>
+        </header>
+
+        <div class="flex-1 overflow-y-auto px-6 py-6">
+            @if (_loading)
+            {
+                <div class="animate-pulse space-y-6">
+                    <div class="flex flex-col items-center gap-3">
+                        <div class="skeleton size-20 rounded-full"></div>
+                        <div class="skeleton h-4 w-40 rounded"></div>
+                        <div class="skeleton h-3 w-28 rounded"></div>
+                    </div>
+                    <div class="space-y-3">
+                        @for (var i = 0; i < 5; i++)
+                        {
+                            <div class="skeleton h-10 rounded-lg"></div>
+                        }
+                    </div>
+                </div>
+            }
+            else if (_error)
+            {
+                <ErrorState Title="Could not load user"
+                            Message="The directory did not respond. Try again."
+                            OnRetry="Load" />
+            }
+            else if (_user is not null)
+            {
+                <div class="flex flex-col items-center text-center">
+                    <span class="grid size-20 place-content-center rounded-2xl text-2xl font-bold text-white shadow-lg" style="@Avatar.Background(_user.DisplayName)" aria-hidden="true">
+                        @Avatar.Initials(_user.DisplayName)
+                    </span>
+                    <h3 class="mt-4 text-xl font-semibold text-slate-900 dark:text-slate-50">@_user.DisplayName</h3>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">@DashIfEmpty(_user.JobTitle)</p>
+                    <span class="mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium @StatusClass">
+                        <span class="size-1.5 rounded-full @StatusDot" aria-hidden="true"></span>
+                        @(_user.Enabled ? "Active account" : "Disabled account")
+                    </span>
+                </div>
+
+                <dl class="mt-7 space-y-px overflow-hidden rounded-xl border border-slate-100 dark:border-slate-800">
+                    <DetailRow Label="Username" Value="@($"@{_user.UserName}")" />
+                    <DetailRow Label="Email" Value="@_user.Email" Href="@($"mailto:{_user.Email}")" />
+                    <DetailRow Label="Department">
+                        <DepartmentChip Name="@_user.Department" />
+                    </DetailRow>
+                    <DetailRow Label="Phone" Value="@DashIfEmpty(_user.PhoneNumber)" Href="@PhoneHref" />
+                    <DetailRow Label="Office" Value="@DashIfEmpty(_user.OfficeLocation)" />
+                </dl>
+
+                <div class="mt-7">
+                    <h4 class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        Group memberships
+                        <span class="ml-1 font-normal text-slate-400">(@_user.Groups.Count)</span>
+                    </h4>
+                    @if (_user.Groups.Count == 0)
+                    {
+                        <p class="mt-2 text-sm text-slate-400">No group memberships.</p>
+                    }
+                    else
+                    {
+                        <ul class="mt-3 flex flex-wrap gap-2">
+                            @foreach (var group in _user.Groups)
+                            {
+                                <li class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                    <svg class="size-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                    </svg>
+                                    @group
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private ElementReference _panel;
+    private DirectoryUser? _user;
+    private bool _loading;
+    private bool _error;
+    private bool _trapped;
+    private string? _loadedId;
+
+    /// <summary>The id of the user to show. Null means the drawer is closed.</summary>
+    [Parameter] public string? UserId { get; set; }
+
+    /// <summary>Raised when the drawer requests to close (Esc, backdrop, or button).</summary>
+    [Parameter] public EventCallback Closed { get; set; }
+
+    private bool IsOpen => UserId is not null;
+    private bool Rendered => IsOpen || _user is not null;
+
+    // Keep the panel mounted briefly during the close transition by tracking open state via class.
+    private string OverlayClass =>
+        $"fixed inset-0 z-50 {(IsOpen ? "pointer-events-auto" : "pointer-events-none")} {(Rendered ? "" : "hidden")}";
+
+    private string StatusClass => _user?.Enabled == true
+        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
+        : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400";
+
+    private string StatusDot => _user?.Enabled == true ? "bg-emerald-500" : "bg-slate-400";
+
+    private string? PhoneHref => string.IsNullOrWhiteSpace(_user?.PhoneNumber) ? null : $"tel:{_user!.PhoneNumber}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (UserId is not null && UserId != _loadedId)
+        {
+            await Load();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (IsOpen && !_trapped)
+        {
+            _trapped = true;
+            await Js.InvokeVoidAsync("copilotFocus.trap", _panel);
+        }
+    }
+
+    private async Task Load()
+    {
+        _loadedId = UserId;
+        _loading = true;
+        _error = false;
+        _user = null;
+        StateHasChanged();
+        try
+        {
+            _user = await Api.GetUser(UserId!, CancellationToken.None);
+            _error = _user is null;
+        }
+        catch
+        {
+            _error = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            await RequestClose();
+        }
+    }
+
+    private async Task RequestClose()
+    {
+        if (_trapped)
+        {
+            _trapped = false;
+            await Js.InvokeVoidAsync("copilotFocus.release");
+        }
+        _loadedId = null;
+        await Closed.InvokeAsync();
+    }
+
+    private static string DashIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_trapped)
+        {
+            try
+            {
+                await Js.InvokeVoidAsync("copilotFocus.release");
+            }
+            catch (JSDisconnectedException)
+            {
+                // Circuit/runtime already gone during teardown; nothing to release.
+            }
+        }
+    }
+}

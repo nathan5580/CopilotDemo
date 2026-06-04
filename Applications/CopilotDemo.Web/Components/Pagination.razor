@@ -1,0 +1,65 @@
+@* Prev / next pager showing "Page X of Y" and the slice of results currently visible. *@
+
+<nav class="flex flex-col items-center justify-between gap-3 sm:flex-row" aria-label="Pagination">
+    <p class="text-sm text-slate-500 dark:text-slate-400">
+        @if (TotalCount == 0)
+        {
+            <span>No results</span>
+        }
+        else
+        {
+            <span>Showing <span class="font-medium text-slate-700 dark:text-slate-200">@FirstItem&ndash;@LastItem</span> of <span class="font-medium text-slate-700 dark:text-slate-200">@TotalCount</span></span>
+        }
+    </p>
+
+    <div class="flex items-center gap-2">
+        <button type="button"
+                @onclick="() => Go(Page - 1)"
+                disabled="@(!HasPrevious)"
+                class="@ButtonClass">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            Prev
+        </button>
+        <span class="px-1 text-sm text-slate-500 dark:text-slate-400">
+            Page <span class="font-medium text-slate-700 dark:text-slate-200">@Page</span> of <span class="font-medium text-slate-700 dark:text-slate-200">@Math.Max(TotalPages, 1)</span>
+        </span>
+        <button type="button"
+                @onclick="() => Go(Page + 1)"
+                disabled="@(!HasNext)"
+                class="@ButtonClass">
+            Next
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+        </button>
+    </div>
+</nav>
+
+@code {
+    /// <summary>Current 1-based page.</summary>
+    [Parameter, EditorRequired] public int Page { get; set; }
+
+    /// <summary>Items per page.</summary>
+    [Parameter, EditorRequired] public int PageSize { get; set; }
+
+    /// <summary>Total matching items across all pages.</summary>
+    [Parameter, EditorRequired] public int TotalCount { get; set; }
+
+    /// <summary>Raised with the requested page number.</summary>
+    [Parameter] public EventCallback<int> PageChanged { get; set; }
+
+    private int TotalPages => PageSize == 0 ? 0 : (int)Math.Ceiling(TotalCount / (double)PageSize);
+    private bool HasPrevious => Page > 1;
+    private bool HasNext => Page < TotalPages;
+    private int FirstItem => TotalCount == 0 ? 0 : ((Page - 1) * PageSize) + 1;
+    private int LastItem => Math.Min(Page * PageSize, TotalCount);
+
+    private const string ButtonClass =
+        "inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800";
+
+    private async Task Go(int page)
+    {
+        if (page >= 1 && page <= TotalPages && page != Page)
+        {
+            await PageChanged.InvokeAsync(page);
+        }
+    }
+}

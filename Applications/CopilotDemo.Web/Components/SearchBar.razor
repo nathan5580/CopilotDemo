@@ -1,0 +1,100 @@
+@using System.Timers
+@implements IDisposable
+
+@* Debounced live search input. Emits ValueChanged after the user pauses typing. *@
+
+<div class="relative">
+    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400" aria-hidden="true">
+        <svg class="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+        </svg>
+    </span>
+    <input id="@Id"
+           type="search"
+           value="@_value"
+           @oninput="OnInput"
+           placeholder="@Placeholder"
+           autocomplete="off"
+           aria-label="@Placeholder"
+           class="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-10 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500" />
+    @if (!string.IsNullOrEmpty(_value))
+    {
+        <button type="button"
+                @onclick="Clear"
+                aria-label="Clear search"
+                class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200">
+            <svg class="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+            </svg>
+        </button>
+    }
+</div>
+
+@code {
+    private Timer? _timer;
+    private string _value = string.Empty;
+
+    /// <summary>DOM id so a label elsewhere can point at the input.</summary>
+    [Parameter] public string Id { get; set; } = "search";
+
+    /// <summary>Placeholder / accessible label text.</summary>
+    [Parameter] public string Placeholder { get; set; } = "Search...";
+
+    /// <summary>Debounce delay in milliseconds.</summary>
+    [Parameter] public int DebounceMs { get; set; } = 300;
+
+    /// <summary>The committed (debounced) search value.</summary>
+    [Parameter] public string Value { get; set; } = string.Empty;
+
+    /// <summary>Raised after the debounce window with the latest value.</summary>
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        // Reflect an external reset (e.g. "clear all filters") without firing a new change event.
+        if (Value != _value && (_timer is null || !_timer.Enabled))
+        {
+            _value = Value;
+        }
+    }
+
+    private void OnInput(ChangeEventArgs e)
+    {
+        _value = e.Value?.ToString() ?? string.Empty;
+        RestartTimer();
+    }
+
+    private void RestartTimer()
+    {
+        _timer?.Stop();
+        _timer ??= CreateTimer();
+        _timer.Interval = DebounceMs;
+        _timer.Start();
+    }
+
+    private Timer CreateTimer()
+    {
+        var timer = new Timer { AutoReset = false };
+        timer.Elapsed += async (_, _) => await InvokeAsync(Commit);
+        return timer;
+    }
+
+    private async Task Commit()
+    {
+        _timer?.Stop();
+        await ValueChanged.InvokeAsync(_value);
+    }
+
+    private async Task Clear()
+    {
+        _timer?.Stop();
+        _value = string.Empty;
+        await ValueChanged.InvokeAsync(string.Empty);
+    }
+
+    public void Dispose()
+    {
+        _timer?.Stop();
+        _timer?.Dispose();
+    }
+}

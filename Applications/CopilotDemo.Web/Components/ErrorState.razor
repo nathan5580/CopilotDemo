@@ -1,0 +1,37 @@
+@* Error state with an optional retry action. Used by every data area. *@
+
+<div role="alert"
+     class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-6 py-12 text-center dark:border-rose-900/60 dark:bg-rose-950/40">
+    <span class="grid size-11 place-content-center rounded-full bg-rose-100 text-rose-600 dark:bg-rose-900/60 dark:text-rose-300" aria-hidden="true">
+        <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 9v4" /><path d="M12 17h.01" />
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+        </svg>
+    </span>
+    <div>
+        <p class="font-semibold text-rose-900 dark:text-rose-100">@Title</p>
+        <p class="mt-1 max-w-sm text-sm text-rose-700 dark:text-rose-300">@Message</p>
+    </div>
+    @if (OnRetry.HasDelegate)
+    {
+        <button type="button"
+                @onclick="OnRetry"
+                class="mt-1 inline-flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />
+            </svg>
+            Try again
+        </button>
+    }
+</div>
+
+@code {
+    /// <summary>Short headline shown in bold.</summary>
+    [Parameter] public string Title { get; set; } = "Something went wrong";
+
+    /// <summary>Supporting explanation.</summary>
+    [Parameter] public string Message { get; set; } = "We could not load this content. Please try again.";
+
+    /// <summary>Optional retry handler. The button only renders when a delegate is bound.</summary>
+    [Parameter] public EventCallback OnRetry { get; set; }
+}

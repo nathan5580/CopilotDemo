@@ -1,0 +1,70 @@
+@inherits LayoutComponentBase
+@using CopilotDemo.Web.Services
+@inject ThemeService Theme
+@implements IDisposable
+
+<div class="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <NavMenu />
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+        @Body
+    </main>
+    <footer class="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+            <div class="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
+                <div class="max-w-sm">
+                    <div class="flex items-center gap-2.5">
+                        <span class="grid size-8 place-content-center rounded-lg bg-brand-600 text-white shadow-sm" aria-hidden="true">
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                            </svg>
+                        </span>
+                        <span class="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-50">CopilotDemo</span>
+                    </div>
+                    <p class="mt-3 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                        A .NET 10 co-hosted Blazor WebAssembly directory browser for Active Directory and LDAP,
+                        built to showcase AI-assisted development.
+                    </p>
+                </div>
+
+                <nav class="grid grid-cols-2 gap-x-12 gap-y-3 sm:gap-x-16" aria-label="Footer">
+                    <div class="flex flex-col gap-2.5">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">App</span>
+                        <NavLink href="" Match="NavLinkMatch.All" class="footer-link text-sm">Home</NavLink>
+                        <NavLink href="users" class="footer-link text-sm">Directory</NavLink>
+                        <NavLink href="about" class="footer-link text-sm">About</NavLink>
+                    </div>
+                    <div class="flex flex-col gap-2.5">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Resources</span>
+                        <a href="/docs" class="footer-link text-sm">API reference</a>
+                        <a href="/health" class="footer-link text-sm">Health</a>
+                        <a href="https://github.com/nathan5580/CopilotDemo" target="_blank" rel="noopener noreferrer" class="footer-link text-sm">GitHub</a>
+                    </div>
+                </nav>
+            </div>
+
+            <div class="mt-8 flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-6 text-sm text-slate-500 sm:flex-row dark:border-slate-800 dark:text-slate-400">
+                <span>© 2026 CopilotDemo · MIT licensed</span>
+                <span class="inline-flex items-center gap-2">
+                    <span class="size-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
+                    Running on seeded in-memory data
+                </span>
+            </div>
+        </div>
+    </footer>
+</div>
+
+@code {
+    protected override void OnInitialized() => Theme.Changed += OnThemeChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Theme.Initialize();
+        }
+    }
+
+    private void OnThemeChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Theme.Changed -= OnThemeChanged;
+}

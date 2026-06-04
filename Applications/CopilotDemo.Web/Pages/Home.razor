@@ -1,0 +1,72 @@
+@page "/"
+@using CopilotDemo.Web.Services
+@inject DirectoryApiClient Api
+
+<PageTitle>CopilotDemo</PageTitle>
+
+<section class="relative overflow-hidden">
+    @* Soft brand glow behind the hero *@
+    <div class="pointer-events-none absolute -top-24 left-1/2 -z-10 size-[42rem] -translate-x-1/2 rounded-full bg-brand-500/10 blur-3xl dark:bg-brand-500/15" aria-hidden="true"></div>
+
+    <div class="py-14 sm:py-20">
+        <span class="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300">
+            <span class="size-1.5 rounded-full bg-brand-500"></span>
+            .NET 10 · Blazor WebAssembly · Tailwind v4
+        </span>
+
+        <h1 class="mt-5 max-w-3xl text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl dark:text-slate-50">
+            A clean directory browser for
+            <span class="text-brand-600 dark:text-brand-400">Active Directory</span> and LDAP.
+        </h1>
+
+        <p class="mt-5 max-w-2xl text-lg leading-relaxed text-slate-600 dark:text-slate-300">
+            CopilotDemo is a small, conventions-correct .NET application for demonstrating how AI assistants
+            build features, write docs, debug, and test. It runs zero-config on seeded in-memory data, or
+            connects to a live directory when you are ready.
+        </p>
+
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <a href="users"
+               class="group inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+                Browse the directory
+                <svg class="size-4 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+            </a>
+            <a href="docs" target="_blank" rel="noopener"
+               class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
+                API reference
+            </a>
+        </div>
+
+        @* --- Live stats from the API --- *@
+        <dl class="mt-12 grid max-w-lg grid-cols-2 gap-4">
+            <Stat Label="People" Loading="_loading" Error="_error" Value="@_userCount" />
+            <Stat Label="Departments" Loading="_loading" Error="_error" Value="@_departmentCount" />
+        </dl>
+    </div>
+</section>
+
+@code {
+    private bool _loading = true;
+    private bool _error;
+    private int? _userCount;
+    private int? _departmentCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var firstPage = await Api.SearchUsers(new UserQuery { PageSize = 1 }, CancellationToken.None);
+            var departments = await Api.GetDepartments(CancellationToken.None);
+            _userCount = firstPage.TotalCount;
+            _departmentCount = departments.Count;
+        }
+        catch
+        {
+            _error = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

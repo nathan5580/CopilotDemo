@@ -1,0 +1,108 @@
+@page "/about"
+
+<PageTitle>About · CopilotDemo</PageTitle>
+
+<section class="relative overflow-hidden">
+    @* Soft brand glow behind the header *@
+    <div class="pointer-events-none absolute -top-24 left-1/2 -z-10 size-[42rem] -translate-x-1/2 rounded-full bg-brand-500/10 blur-3xl dark:bg-brand-500/15" aria-hidden="true"></div>
+
+    <div class="py-12 sm:py-16">
+        <span class="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300">
+            <span class="size-1.5 rounded-full bg-brand-500"></span>
+            About this project
+        </span>
+
+        <h1 class="mt-5 max-w-3xl text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl dark:text-slate-50">
+            Small surface, real conventions.
+        </h1>
+
+        <p class="mt-5 max-w-2xl text-lg leading-relaxed text-slate-600 dark:text-slate-300">
+            CopilotDemo is a deliberately compact .NET 10 application: an ASP.NET Core Web API that
+            co-hosts a Blazor WebAssembly client and lists users from a directory. It is built to be a
+            clean, conventions-correct playground for showing how AI assistants build features, write
+            documentation, debug, and test.
+        </p>
+    </div>
+</section>
+
+@* --- How it works --- *@
+<section class="pb-12">
+    <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">How it works</h2>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <h3 class="font-semibold text-slate-900 dark:text-slate-50">Co-hosted on one origin</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                A single ASP.NET Core API serves the REST endpoints under <code class="rounded bg-slate-100 px-1 py-0.5 text-xs dark:bg-slate-800">/api</code>
+                and the Blazor WebAssembly client, falling back to <code class="rounded bg-slate-100 px-1 py-0.5 text-xs dark:bg-slate-800">index.html</code>
+                for client-side routes.
+            </p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <h3 class="font-semibold text-slate-900 dark:text-slate-50">Pluggable directory</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                An <code class="rounded bg-slate-100 px-1 py-0.5 text-xs dark:bg-slate-800">IDirectoryService</code>
+                abstraction has two providers, chosen by config: deterministic in-memory seed data, or live
+                LDAP via Novell.Directory.Ldap.
+            </p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <h3 class="font-semibold text-slate-900 dark:text-slate-50">Zero-config by default</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                Clone and run. The in-memory provider seeds about 40 users across six departments, so the
+                app is fully browsable without any Active Directory.
+            </p>
+        </div>
+    </div>
+</section>
+
+@* --- Stack --- *@
+<section class="pb-12">
+    <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Built with</h2>
+    <div class="mt-4 flex flex-wrap gap-2">
+        @foreach (var tech in _stack)
+        {
+            <span class="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                @tech
+            </span>
+        }
+    </div>
+</section>
+
+@* --- Links --- *@
+<section class="pb-16">
+    <div class="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:from-slate-900 dark:to-slate-950">
+        <h2 class="text-xl font-semibold text-slate-900 dark:text-slate-50">Explore further</h2>
+        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            Browse the seeded directory, read the API contract, or check the source on GitHub.
+        </p>
+        <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <a href="users"
+               class="group inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+                Browse the directory
+                <svg class="size-4 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+            </a>
+            <a href="/docs" target="_blank" rel="noopener"
+               class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
+                API reference
+            </a>
+            <a href="https://github.com/nathan5580/CopilotDemo" target="_blank" rel="noopener noreferrer"
+               class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
+                GitHub
+            </a>
+        </div>
+    </div>
+</section>
+
+@code {
+    private readonly string[] _stack =
+    [
+        ".NET 10",
+        "ASP.NET Core",
+        "Blazor WebAssembly",
+        "Tailwind CSS v4",
+        "Novell.Directory.Ldap",
+        "Serilog",
+        "Scalar / OpenAPI",
+        "xUnit",
+    ];
+}

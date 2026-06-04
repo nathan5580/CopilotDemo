@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/Applications/">
+    <Project Path="Applications/CopilotDemo.API/CopilotDemo.API.csproj" />
+    <Project Path="Applications/CopilotDemo.Web/CopilotDemo.Web.csproj" />
+  </Folder>
+  <Folder Name="/Shared/">
+    <Project Path="Shared/CopilotDemo.Shared.Contracts/CopilotDemo.Shared.Contracts.csproj" />
+    <Project Path="Shared/CopilotDemo.Shared.Directory/CopilotDemo.Shared.Directory.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/CopilotDemo.API.Tests/CopilotDemo.API.Tests.csproj" />
+    <Project Path="Tests/CopilotDemo.Shared.Directory.Tests/CopilotDemo.Shared.Directory.Tests.csproj" />
+  </Folder>
+</Solution>

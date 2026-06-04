@@ -1,0 +1,36 @@
+@* A pill showing a department. Hue is deterministic from the department name so each department keeps
+   a consistent accent color across the app. Colors are inline (Tailwind cannot generate dynamic ones). *@
+
+<span class="dept-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium"
+      style="@Style">
+    <span class="size-1.5 rounded-full" style="background-color:@Dot" aria-hidden="true"></span>
+    @(string.IsNullOrWhiteSpace(Name) ? "Unassigned" : Name)
+</span>
+
+@code {
+    /// <summary>The department name.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    private int Hue => HueOf(Name);
+
+    // The hue drives a CSS custom property; the actual bg/text resolve per-theme in app.css so the chip
+    // stays legible in both light and dark modes.
+    private string Style => $"--chip-hue:{Hue};";
+    private string Dot => $"hsl({Hue} 60% 50%)";
+
+    // Same FNV-1a family as the avatar so the palette feels cohesive, offset to spread departments out.
+    private static int HueOf(string? name)
+    {
+        if (string.IsNullOrEmpty(name))
+        {
+            return 215;
+        }
+        uint hash = 2166136261;
+        foreach (var c in name)
+        {
+            hash ^= c;
+            hash *= 16777619;
+        }
+        return (int)(hash % 360);
+    }
+}

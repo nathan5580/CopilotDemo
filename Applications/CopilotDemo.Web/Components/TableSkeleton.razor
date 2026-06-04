@@ -1,0 +1,31 @@
+@* Loading skeleton that mirrors the user table layout so the page doesn't jump when data arrives. *@
+
+<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" aria-hidden="true">
+    <div class="hidden border-b border-slate-100 bg-slate-50/80 px-5 py-3 sm:grid sm:grid-cols-[2.5fr_2fr_1.5fr_2fr] dark:border-slate-800 dark:bg-slate-900/60">
+        @for (var c = 0; c < 4; c++)
+        {
+            <div class="skeleton h-3 w-20 rounded"></div>
+        }
+    </div>
+    @for (var r = 0; r < Rows; r++)
+    {
+        <div class="flex items-center gap-4 border-b border-slate-100 px-5 py-4 last:border-b-0 dark:border-slate-800">
+            <div class="skeleton size-10 shrink-0 rounded-full"></div>
+            <div class="flex-1 space-y-2">
+                <div class="skeleton h-3.5 rounded" style="width:@(NameWidth(r))%"></div>
+                <div class="skeleton h-3 rounded" style="width:@(SubWidth(r))%"></div>
+            </div>
+            <div class="skeleton hidden h-6 w-24 rounded-full sm:block"></div>
+            <div class="skeleton hidden h-3 w-32 rounded md:block"></div>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>Number of placeholder rows to render.</summary>
+    [Parameter] public int Rows { get; set; } = 8;
+
+    // Vary the widths a little so the skeleton looks organic rather than a perfect grid.
+    private static int NameWidth(int row) => 40 + (row * 7 % 25);
+    private static int SubWidth(int row) => 25 + (row * 5 % 20);
+}

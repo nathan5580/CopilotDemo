@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\CopilotDemo.Shared.Contracts\CopilotDemo.Shared.Contracts.csproj" />
+  </ItemGroup>
+
+  <!-- Build the Tailwind CSS bundle before the .NET build when node_modules is present.
+       Skipped on a fresh clone until `npm install` has run; the committed wwwroot/css/app.css
+       keeps the app rendering in the meantime. -->
+  <Target Name="BuildTailwind" BeforeTargets="Build" Condition="Exists('node_modules')">
+    <Exec Command="npm run css:build" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+  <!-- WORKAROUND (.NET 10.0.102): the SDK doesn't always extract the HotReload Browser JS
+       module from NuGet package static web assets. Copy it manually after build. -->
+  <Target Name="CopyHotReloadModule" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
+    <PropertyGroup>
+      <_HotReloadSrc>$(NuGetPackageRoot)microsoft.dotnet.hotreload.webassembly.browser\10.0.102\staticwebassets\Microsoft.DotNet.HotReload.WebAssembly.Browser.99zm1jdh75.lib.module.js</_HotReloadSrc>
+      <_HotReloadDest>$(ProjectDir)wwwroot\_content\Microsoft.DotNet.HotReload.WebAssembly.Browser\Microsoft.DotNet.HotReload.WebAssembly.Browser.99zm1jdh75.lib.module.js</_HotReloadDest>
+    </PropertyGroup>
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName($(_HotReloadDest)))" />
+    <Copy SourceFiles="$(_HotReloadSrc)" DestinationFiles="$(_HotReloadDest)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- WORKAROUND (.NET 10.0.102): the scoped-CSS bundle isn't always copied to the output. -->
+  <Target Name="CopyScopedCssBundle" AfterTargets="Build" Condition="Exists('$(IntermediateOutputPath)scopedcss\bundle\CopilotDemo.Web.styles.css')">
+    <ItemGroup>
+      <_ScopedCssBundle Include="$(IntermediateOutputPath)scopedcss\bundle\CopilotDemo.Web.styles.css" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_ScopedCssBundle)" DestinationFiles="$(OutputPath)\wwwroot\CopilotDemo.Web.styles.css" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>
