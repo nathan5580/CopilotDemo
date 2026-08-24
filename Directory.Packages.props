@@ -14,11 +14,11 @@
     <PackageVersion Include="Serilog.Enrichers.Environment" Version="3.0.1" />
     <PackageVersion Include="Serilog.Enrichers.Thread" Version="4.0.0" />
     <PackageVersion Include="Serilog.Formatting.Compact" Version="3.0.0" />
-    <PackageVersion Include="Serilog.Settings.Configuration" Version="10.0.0" />
+    <PackageVersion Include="Serilog.Settings.Configuration" Version="10.0.1" />
     <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
     <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
     <!-- API Tools -->
-    <PackageVersion Include="Scalar.AspNetCore" Version="2.14.2" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="2.17.1" />
     <!-- Directory / LDAP -->
     <PackageVersion Include="Novell.Directory.Ldap.NETStandard" Version="3.6.0" />
     <!-- Testing -->
